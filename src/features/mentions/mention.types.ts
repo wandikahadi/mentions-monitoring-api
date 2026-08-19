@@ -51,3 +51,33 @@ export interface ParsedMentionListQuery {
     page: number
     limit: number
 }
+
+export type StatsGroupBy = 'source' | 'day'
+
+export interface MentionStatsQuery {
+  group_by?: string
+  from?: string
+  to?: string
+  top?: string
+}
+
+export interface ParsedMentionStatsQuery {
+  groupBy: StatsGroupBy
+  from?: Date
+  to?: Date
+  top?: number
+}
+
+export interface MentionRow {
+  id: number
+  external_id: string
+  source: string
+  title: string | null
+  content: string
+  url: string | null
+  author: string | null
+  published_at: Date | null
+  engagement: number
+  created_at: Date
+  updated_at: Date
+}

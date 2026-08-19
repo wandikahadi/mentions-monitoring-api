@@ -1,9 +1,10 @@
 import { pool } from '../../db/pool.js'
 import { normalizeMention } from './mention.normalizer.js'
-import { findMentions, insertMention } from './mention.repository.js'
+import { findMentions, getMentionStats, insertMention } from './mention.repository.js'
 import type {
   BulkIngestResult,
   ParsedMentionListQuery,
+  ParsedMentionStatsQuery,
   RawMention,
 } from './mention.types.js'
 
@@ -79,5 +80,29 @@ export async function searchMentions(
       totalPages:
         Math.ceil(result.total / query.limit),
     },
+  }
+}
+
+export async function getStats(
+  query: ParsedMentionStatsQuery,
+) {
+  const rows = await getMentionStats(query)
+
+  if (query.groupBy === 'source') {
+    return {
+      groupBy: 'source',
+      data: rows.map((row) => ({
+        source: row.source,
+        count: Number(row.count),
+      })),
+    }
+  }
+
+  return {
+    groupBy: 'day',
+    data: rows.map((row) => ({
+      day: row.day,
+      count: Number(row.count),
+    })),
   }
 }

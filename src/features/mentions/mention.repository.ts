@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg'
-import type { NormalizedMention, ParsedMentionListQuery } from './mention.types.js'
+import type { NormalizedMention, ParsedMentionListQuery, ParsedMentionStatsQuery } from './mention.types.js'
 import { pool } from '../../db/pool.ts'
 
 export async function insertMention(
@@ -149,4 +149,76 @@ export async function findMentions(
     rows: dataResult.rows,
     total: countResult.rows[0].total,
   }
+}
+
+export async function getMentionStats(
+  query: ParsedMentionStatsQuery,
+) {
+  const conditions: string[] = []
+  const values: unknown[] = []
+
+  let parameterIndex = 1
+
+  if (query.from) {
+    conditions.push(
+      `published_at >= $${parameterIndex}`,
+    )
+
+    values.push(query.from)
+    parameterIndex++
+  }
+
+  if (query.to) {
+    conditions.push(
+      `published_at < $${parameterIndex}`,
+    )
+
+    values.push(query.to)
+    parameterIndex++
+  }
+
+  const whereClause =
+    conditions.length > 0
+      ? `WHERE ${conditions.join(' AND ')}`
+      : ''
+
+  if (query.groupBy === 'source') {
+    values.push(query.top)
+
+    const result = await pool.query(
+      `
+        SELECT
+          source,
+          COUNT(*)::int AS count
+        FROM mentions
+        ${whereClause}
+        GROUP BY source
+        ORDER BY count DESC, source ASC
+        LIMIT $${parameterIndex}
+      `,
+      values,
+    )
+
+    return result.rows
+  }
+
+  values.push(query.top)
+
+  const result = await pool.query(
+    `
+      SELECT
+        published_at::date AS day,
+        COUNT(*)::int AS count
+      FROM mentions
+      ${whereClause}
+        ${whereClause ? 'AND' : 'WHERE'}
+        published_at IS NOT NULL
+      GROUP BY published_at::date
+      ORDER BY day ASC
+      LIMIT $${parameterIndex}
+    `,
+    values,
+  )
+
+  return result.rows
 }
