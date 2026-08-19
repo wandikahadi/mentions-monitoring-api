@@ -27,3 +27,9 @@ export type MentionSource =
   | 'twitter'
   | 'facebook'
   | 'instagram'
+
+export interface BulkIngestResult {
+  processed: number
+  inserted: number
+  skipped: number
+}
