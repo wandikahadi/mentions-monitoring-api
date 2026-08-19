@@ -1,8 +1,9 @@
 import { pool } from '../../db/pool.js'
 import { normalizeMention } from './mention.normalizer.js'
-import { insertMention } from './mention.repository.js'
+import { findMentions, insertMention } from './mention.repository.js'
 import type {
   BulkIngestResult,
+  ParsedMentionListQuery,
   RawMention,
 } from './mention.types.js'
 
@@ -61,5 +62,22 @@ export async function ingestMentions(
     throw error
   } finally {
     client.release()
+  }
+}
+
+export async function searchMentions(
+  query: ParsedMentionListQuery,
+) {
+  const result = await findMentions(query)
+
+  return {
+    data: result.rows,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total: result.total,
+      totalPages:
+        Math.ceil(result.total / query.limit),
+    },
   }
 }
